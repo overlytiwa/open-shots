@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AppWindow,
-  Aperture,
   Check,
   ChevronDown,
   EyeOff,
@@ -37,6 +36,8 @@ import {
 import { usesFlatDevices } from '../core/device-service'
 import { deviceAsset, deviceAssets } from '../core/devices'
 import { media, palette, render } from '../core/renderer'
+import { magicCss } from '../core/colors'
+import { MockupThumb } from './MockupThumb'
 import { Range, Color, Select, Toggle, NumberField } from './Controls'
 import type { Panel } from './Inspector'
 export type Change = (fn: (p: Project) => Project) => void
@@ -56,13 +57,12 @@ const styles: [FrameStyle, string][] = [
 ]
 export const poses: Partial<Layer>[] = [
   { x: 50, y: 50, scale: 1, rotate: 0, rotateX: 0, rotateY: 0 },
-  { x: 50, y: 50, scale: 1.12, rotate: 0, rotateX: 12, rotateY: -16 },
-  { x: 50, y: 50, scale: 1, rotate: -7, rotateX: 0, rotateY: 0 },
-  { x: 50, y: 50, scale: 1.05, rotate: 0, rotateX: -12, rotateY: 20 },
-  { x: 50, y: 50, scale: 1.1, rotate: 8, rotateX: 15, rotateY: -20 },
-  { x: 50, y: 50, scale: 0.85, rotate: 0, rotateX: 25, rotateY: 0 },
-  { x: 45, y: 51, scale: 1.2, rotate: -12, rotateX: 0, rotateY: -22 },
-  { x: 55, y: 48, scale: 1.2, rotate: 10, rotateX: -15, rotateY: 18 },
+  { x: 50, y: 50, scale: 0.95, rotate: -8, rotateX: 0, rotateY: 0 },
+  { x: 50, y: 50, scale: 0.95, rotate: -8, rotateX: 10, rotateY: 20 },
+  { x: 50, y: 50, scale: 0.95, rotate: 8, rotateX: 10, rotateY: -20 },
+  { x: 50, y: 45, scale: 0.95, rotate: 0, rotateX: 40, rotateY: 0 },
+  { x: 50, y: 45, scale: 0.9, rotate: -45, rotateX: 45, rotateY: 0 },
+  { x: 50, y: 44.2, scale: 0.9, rotate: 25, rotateX: 38.4, rotateY: -6.4 },
 ]
 export function fitMedia(p: Project, ratio: number) {
   const width = Math.min(75, ((75 * p.height) / p.width) * ratio)
@@ -184,13 +184,20 @@ export function MiniCanvas({ p, version = 0 }: { p: Project; version?: number })
     const handle = requestAnimationFrame(() => {
       const c = ref.current?.getContext('2d')
       if (c) {
-        c.setTransform(208 / p.width, 0, 0, 156 / p.height, 0, 0)
+        c.setTransform(208 / p.width, 0, 0, 208 / p.width, 0, 0)
         render(c, p, 0, media, true)
       }
     })
     return () => cancelAnimationFrame(handle)
   }, [p, version])
-  return <canvas ref={ref} width={208} height={156} aria-hidden="true" />
+  return (
+    <canvas
+      ref={ref}
+      width={208}
+      height={Math.round((208 * p.height) / p.width)}
+      aria-hidden="true"
+    />
+  )
 }
 export function MockupPanel({
   p,
@@ -220,7 +227,7 @@ export function MockupPanel({
   const choose = (device: Device, model = '', ratio = 1.6) => {
     if (!current) return
     const m = media.cache.get(current.src)
-    if (device === 'none' && m)
+    if (['none', 'browser', 'safari', 'arc', 'macos', 'windows'].includes(device) && m)
       ratio =
         m instanceof HTMLVideoElement
           ? m.videoWidth / m.videoHeight
@@ -402,16 +409,16 @@ export function MockupPanel({
                     <Tabs
                       values={['Sharp', 'Curved', 'Round']}
                       value={
-                        current.radius === 0 ? 'Sharp' : current.radius > 40 ? 'Round' : 'Curved'
+                        current.radius === 0 ? 'Sharp' : current.radius >= 40 ? 'Round' : 'Curved'
                       }
                       onChange={(v) =>
-                        update({ radius: v === 'Sharp' ? 0 : v === 'Round' ? 90 : 20 })
+                        update({ radius: v === 'Sharp' ? 0 : v === 'Round' ? 40 : 20 })
                       }
                     />
                     <Range
                       label="Radius"
                       value={current.radius}
-                      max={150}
+                      max={40}
                       onChange={(v) => update({ radius: v })}
                     />
                   </>
@@ -433,6 +440,8 @@ export function MockupPanel({
                 <Range
                   label="Opacity"
                   value={current.shadow}
+                  min={10}
+                  max={70}
                   suffix="%"
                   onChange={(v) => update({ shadow: v })}
                 />
@@ -526,36 +535,47 @@ export function MockupPanel({
                   </button>
                 </div>
                 <Tabs
-                  values={['All', 'Phones', 'Tablets', 'Computers', 'Watches']}
+                  values={['All', 'Phones', 'Tablets', 'Laptops', 'Desktops', 'Watches']}
                   value={category}
                   onChange={setCategory}
                 />
                 <div className="device-catalog">
-                  <Heading>Essentials</Heading>
-                  <div className="device-card-grid">
-                    {(
-                      [
-                        'none',
-                        'browser',
-                        'safari',
-                        'arc',
-                        'macos',
-                        'windows',
-                        'polaroid',
-                      ] as Device[]
-                    ).map((d) => (
-                      <button
-                        key={d}
-                        onClick={() => choose(d)}
-                        className={current?.device === d ? 'active' : ''}
-                      >
-                        <span className="catalog-art">
-                          <AppWindow size={46} strokeWidth={1} />
-                        </span>
-                        {devices.find((v) => v.id === d)?.name}
-                      </button>
-                    ))}
-                  </div>
+                  {category === 'All' && (
+                    <>
+                      <Heading>Essentials</Heading>
+                      <div className="device-card-grid">
+                        {(['none', 'browser', 'macos'] as Device[]).map((d) => (
+                          <button
+                            key={d}
+                            onClick={() => choose(d)}
+                            className={current?.device === d ? 'active' : ''}
+                          >
+                            <span className="catalog-art">
+                              {current?.src && current.mediaType === 'image' ? (
+                                <span className={'catalog-essentials-frame essentials-' + d}>
+                                  {d !== 'none' && (
+                                    <i className="catalog-browser-bar">
+                                      <b />
+                                      <b />
+                                      <b />
+                                    </i>
+                                  )}
+                                  <img src={current.src} alt="" />
+                                </span>
+                              ) : (
+                                <AppWindow size={40} strokeWidth={1} />
+                              )}
+                            </span>
+                            {d === 'browser'
+                              ? 'Browser'
+                              : d === 'macos'
+                                ? 'Minimal Desktop'
+                                : 'Screenshot'}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
                   <Heading>Device models</Heading>
                   <div className="device-card-grid">
                     {deviceAssets
@@ -564,11 +584,11 @@ export function MockupPanel({
                           category === 'All' ||
                           (category === 'Phones' && ['iphone', 'android'].includes(a.device)) ||
                           (category === 'Tablets' && a.device === 'tablet') ||
-                          (category === 'Computers' && ['laptop', 'desktop'].includes(a.device)) ||
+                          (category === 'Laptops' && a.device === 'laptop') ||
+                          (category === 'Desktops' && a.device === 'desktop') ||
                           (category === 'Watches' && a.device === 'watch'),
                       )
                       .map((a) => {
-                        const Icon = iconFor(a.device)
                         return (
                           <button
                             key={a.id}
@@ -576,7 +596,7 @@ export function MockupPanel({
                             className={asset?.id === a.id ? 'active' : ''}
                           >
                             <span className="catalog-art">
-                              <Icon size={48} strokeWidth={1} />
+                              <MockupThumb asset={a} layer={current} />
                             </span>
                             {a.name}
                             <small>{a.year || 'Desktop'}</small>
@@ -642,7 +662,6 @@ export function MockupPanel({
             <Heading>Effects & watermark</Heading>
             <div className="effect-grid">
               {[
-                ['Portrait', Aperture],
                 ['Watermark', ImagePlus],
                 ['Bg effects', Sun],
                 ['VFX', Sparkles],
@@ -660,6 +679,51 @@ export function MockupPanel({
                   </button>
                 )
               })}
+            </div>
+            <Heading>Scene</Heading>
+            <div className="scene-upload">
+              <button className="wide-button" onClick={() => upload('scene')}>
+                <ImagePlus size={16} />{' '}
+                {p.background.sceneSrc ? 'Replace scene' : 'Upload scene image'}
+              </button>
+              {p.background.sceneSrc && (
+                <>
+                  <div className="two-columns">
+                    {(['underlay', 'overlay'] as const).map((position) => (
+                      <button
+                        key={position}
+                        className={
+                          'choice ' + (p.background.scenePosition === position ? 'selected' : '')
+                        }
+                        onClick={() =>
+                          change((p) => ({
+                            ...p,
+                            background: { ...p.background, scenePosition: position },
+                          }))
+                        }
+                      >
+                        {position === 'underlay' ? 'Behind' : 'In front'}
+                      </button>
+                    ))}
+                  </div>
+                  <Range
+                    label="Scene opacity"
+                    value={p.background.overlayOpacity}
+                    max={100}
+                    onChange={(overlayOpacity) =>
+                      change((p) => ({ ...p, background: { ...p.background, overlayOpacity } }))
+                    }
+                  />
+                  <button
+                    className="inline-link"
+                    onClick={() =>
+                      change((p) => ({ ...p, background: { ...p.background, sceneSrc: '' } }))
+                    }
+                  >
+                    Remove scene
+                  </button>
+                </>
+              )}
             </div>
             {effect && (
               <div className="inline-options">
@@ -691,19 +755,7 @@ export function MockupPanel({
                 ) : effect === 'VFX' ? (
                   <>
                     <div className="vfx-grid">
-                      {(
-                        [
-                          'none',
-                          'noise',
-                          'vhs',
-                          'tv',
-                          'vhs-glitch',
-                          'tech-glitch',
-                          'light-leak',
-                          'particles',
-                          'glitter',
-                        ] as const
-                      ).map((v) => (
+                      {(['none', 'noise'] as const).map((v) => (
                         <button
                           key={v}
                           aria-pressed={p.effects.vfx === v}
@@ -713,7 +765,7 @@ export function MockupPanel({
                           }
                         >
                           <span className={'vfx-swatch vfx-' + v} />
-                          {v === 'vhs' || v === 'tv' ? v.toUpperCase() : v.replaceAll('-', ' ')}
+                          {v === 'none' ? 'None' : 'Noise'}
                         </button>
                       ))}
                     </div>
@@ -725,20 +777,6 @@ export function MockupPanel({
                       }
                     />
                   </>
-                ) : effect === 'Portrait' ? (
-                  <>
-                    <p className="panel-note">
-                      Adjust the media blur. Automatic subject masking is not included.
-                    </p>
-                    {current && (
-                      <Range
-                        label="Media blur"
-                        value={current.blur}
-                        max={40}
-                        onChange={(blur) => update({ blur })}
-                      />
-                    )}
-                  </>
                 ) : (
                   <button className="wide-button" onClick={() => openAdvanced('brand')}>
                     Watermark settings
@@ -746,21 +784,6 @@ export function MockupPanel({
                 )}
               </div>
             )}
-            <Heading>Scene</Heading>
-            <div className="scene-options">
-              {(['none', 'window', 'leaves', 'diagonal'] as const).map((v, i) => (
-                <button
-                  key={v}
-                  aria-pressed={p.background.overlay === v}
-                  onClick={() =>
-                    change((p) => ({ ...p, background: { ...p.background, overlay: v } }))
-                  }
-                >
-                  <span className={'scene-example scene-' + v} />
-                  {['None', 'Window', 'Leaves', 'Stripes'][i]}
-                </button>
-              ))}
-            </div>
             <Heading>Background</Heading>
             <div className="background-types">
               {[
@@ -804,20 +827,28 @@ export function MockupPanel({
                     />
                   ),
                 )}
-              {current?.src && (
-                <button
-                  className="magic-media"
-                  aria-label="Blurred media background"
-                  onClick={() =>
-                    change((p) => ({
-                      ...p,
-                      background: { ...p.background, type: 'image', src: current.src, blur: 60 },
-                    }))
-                  }
-                >
-                  <Sparkles size={18} />
-                </button>
-              )}
+              {current?.src &&
+                media.cache.has(current.src) &&
+                Array.from({ length: 5 }, (_, i) => (
+                  <button
+                    key={i}
+                    className="magic-media"
+                    aria-label={`Magic background ${i + 1}`}
+                    aria-pressed={p.background.type === 'magic' && p.background.magicVariant === i}
+                    style={{ background: magicCss(palette(media.cache.get(current.src)!), i) }}
+                    onClick={() =>
+                      change((p) => ({
+                        ...p,
+                        background: {
+                          ...p.background,
+                          type: 'magic',
+                          src: current.src,
+                          magicVariant: i,
+                        },
+                      }))
+                    }
+                  />
+                ))}
             </div>
             <Heading>Solid</Heading>
             <div className="swatch-grid">
@@ -894,7 +925,14 @@ export function LayoutPanel({
 }) {
   const [tab, setTab] = useState('Zoom')
   const beat = current?.beats.find((b) => b.id === editingBeat),
-    pose = beat ? { ...current, ...beat.pose } : current
+    pathIndex = editingBeat === 'path:start' ? 0 : editingBeat === 'path:end' ? -1 : null,
+    pathPose =
+      pathIndex === null
+        ? undefined
+        : pathIndex === 0
+          ? current?.keyframes[0]
+          : current?.keyframes.at(-1),
+    pose = beat ? { ...current, ...beat.pose } : pathPose ? { ...current, ...pathPose } : current
   // Playback changes time, not the preset documents. Keep thumbnail canvases stable.
   const layoutPreviews = useMemo<Project[]>(
     () =>
@@ -909,7 +947,29 @@ export function LayoutPanel({
     [p, current?.id],
   )
   const poseUpdate = (values: Partial<Layer>) => {
-    if (beat && current)
+    if (pathPose && current) {
+      const keys = ['x', 'y', 'scale', 'rotate', 'rotateX', 'rotateY'] as const
+      change((p) => ({
+        ...p,
+        layers: p.layers.map((l) => {
+          if (l.id !== current.id) return l
+          const first = l.keyframes[0]?.time || 0,
+            last = l.keyframes.at(-1)?.time || p.animation.duration,
+            delta = Math.max(0.01, last - first)
+          return {
+            ...l,
+            keyframes: l.keyframes.map((f) => {
+              const weight = pathIndex === 0 ? (last - f.time) / delta : (f.time - first) / delta
+              const updated = { ...f }
+              for (const key of keys)
+                if (typeof values[key] === 'number')
+                  updated[key] = f[key] + (values[key]! - pathPose[key]) * weight
+              return updated
+            }),
+          }
+        }),
+      }))
+    } else if (beat && current)
       change((p) => ({
         ...p,
         layers: p.layers.map((l) =>
@@ -982,6 +1042,47 @@ export function LayoutPanel({
           }
         />
       )}
+      {pathPose && current && (
+        <Range
+          label="Transition"
+          value={
+            pathIndex === 0
+              ? current.keyframes[1].time
+              : current.keyframes.at(-1)!.time - current.keyframes[1].time
+          }
+          min={0.1}
+          max={p.animation.duration}
+          step={0.1}
+          suffix="s"
+          onChange={(duration) =>
+            change((p) => ({
+              ...p,
+              layers: p.layers.map((l) => {
+                if (l.id !== current.id) return l
+                const first = l.keyframes[1].time,
+                  last = l.keyframes.at(-1)!.time,
+                  nextFirst = pathIndex === 0 ? duration : first,
+                  nextLast =
+                    pathIndex === -1 ? Math.min(p.animation.duration, first + duration) : last
+                return {
+                  ...l,
+                  keyframes: l.keyframes.map((f, i) => ({
+                    ...f,
+                    time:
+                      i === 0
+                        ? 0
+                        : pathIndex === 0
+                          ? nextFirst +
+                            ((f.time - first) * (last - nextFirst)) / Math.max(0.01, last - first)
+                          : first +
+                            ((f.time - first) * (nextLast - first)) / Math.max(0.01, last - first),
+                  })),
+                }
+              }),
+            }))
+          }
+        />
+      )}
       <Tabs values={['Zoom', 'Tilt']} value={tab} onChange={setTab} />
       {pose && (
         <>
@@ -999,8 +1100,8 @@ export function LayoutPanel({
           <Range
             label={tab === 'Tilt' ? 'Rotation' : 'Zoom'}
             value={tab === 'Tilt' ? pose.rotate : pose.scale * 100}
-            min={tab === 'Tilt' ? -180 : 20}
-            max={tab === 'Tilt' ? 180 : 200}
+            min={tab === 'Tilt' ? -180 : 75}
+            max={tab === 'Tilt' ? 180 : 400}
             suffix={tab === 'Tilt' ? '°' : '%'}
             onChange={(v) => poseUpdate(tab === 'Tilt' ? { rotate: v } : { scale: v / 100 })}
           />
@@ -1112,6 +1213,36 @@ export function BeatTimeline({
           onChange={(e) => setTime(+e.target.value)}
         />
         <div className="beat-lane">
+          {current && current.keyframes.length >= 2 && (
+            <>
+              <button
+                className={'camera-clip ' + (editing === 'path:start' ? 'active' : '')}
+                style={{
+                  left: 0,
+                  width: `${(current.keyframes[1].time / p.animation.duration) * 100}%`,
+                }}
+                onClick={() => {
+                  setEditing('path:start')
+                  setTime(0)
+                }}
+              >
+                Starting camera
+              </button>
+              <button
+                className={'camera-clip ' + (editing === 'path:end' ? 'active' : '')}
+                style={{
+                  left: `${(current.keyframes[1].time / p.animation.duration) * 100}%`,
+                  width: `${((current.keyframes.at(-1)!.time - current.keyframes[1].time) / p.animation.duration) * 100}%`,
+                }}
+                onClick={() => {
+                  setEditing('path:end')
+                  setTime(current.keyframes.at(-1)!.time)
+                }}
+              >
+                Camera transition
+              </button>
+            </>
+          )}
           {current?.beats.map((b) => (
             <button
               key={b.id}
@@ -1126,6 +1257,8 @@ export function BeatTimeline({
                 setTime(b.time)
               }}
               onPointerDown={(e) => {
+                setEditing(b.id)
+                setTime(b.time)
                 e.currentTarget.parentElement?.parentElement?.setPointerCapture(e.pointerId)
                 moving.current = {
                   id: b.id,
@@ -1161,7 +1294,11 @@ export function BeatTimeline({
             change((p) => ({
               ...p,
               layers: p.layers.map((l) =>
-                l.id === current.id ? { ...l, beats: l.beats.filter((b) => b.id !== editing) } : l,
+                l.id === current.id
+                  ? editing.startsWith('path:')
+                    ? { ...l, keyframes: [] }
+                    : { ...l, beats: l.beats.filter((b) => b.id !== editing) }
+                  : l,
               ),
             }))
             setEditing('')

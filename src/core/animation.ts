@@ -14,6 +14,7 @@ export function interpolate(
   frames: Keyframe[],
   time: number,
   easing: Project['animation']['easing'],
+  smooth = false,
 ): Partial<Layer> {
   const sorted = [...frames].sort((a, b) => a.time - b.time)
   if (!sorted.length) return {}
@@ -30,8 +31,29 @@ export function interpolate(
     b = sorted[i],
     t = ease((time - a.time) / (b.time - a.time), easing)
   const out: Record<string, number> = {}
-  for (const k of ['x', 'y', 'scale', 'rotate', 'rotateX', 'rotateY', 'opacity'] as const)
-    out[k] = a[k] + (b[k] - a[k]) * t
+  for (const k of ['x', 'y', 'scale', 'rotate', 'rotateX', 'rotateY', 'opacity'] as const) {
+    if (!smooth) {
+      out[k] = a[k] + (b[k] - a[k]) * t
+      continue
+    }
+    const before = sorted[i - 2],
+      after = sorted[i + 1]
+    const secant = (b[k] - a[k]) / (b.time - a.time)
+    const left = before ? (a[k] - before[k]) / (a.time - before.time) : secant
+    const right = after ? (after[k] - b[k]) / (after.time - b.time) : secant
+    const tangent = (s: number, q: number) =>
+      s * q <= 0
+        ? 0
+        : Math.sign(s) * Math.min(Math.abs((s + q) / 2), 3 * Math.abs(s), 3 * Math.abs(q))
+    const m0 = tangent(left, secant) * (b.time - a.time)
+    const m1 = tangent(secant, right) * (b.time - a.time)
+    const u = (time - a.time) / (b.time - a.time)
+    out[k] =
+      (2 * u * u * u - 3 * u * u + 1) * a[k] +
+      (u * u * u - 2 * u * u + u) * m0 +
+      (-2 * u * u * u + 3 * u * u) * b[k] +
+      (u * u * u - u * u) * m1
+  }
   return out
 }
 export function animatedLayer(l: Layer, p: Project, time: number): Layer {
@@ -47,7 +69,11 @@ export function animatedLayer(l: Layer, p: Project, time: number): Layer {
     }
     return out
   }
-  if (l.keyframes.length) return { ...l, ...interpolate(l.keyframes, time, p.animation.easing) }
+  if (l.keyframes.length)
+    return {
+      ...l,
+      ...interpolate(l.keyframes, time, p.animation.easing, l.keyframeInterpolation === 'smooth'),
+    }
   const progress = Math.max(0, Math.min(1, time / p.animation.duration)),
     t = ease(progress, p.animation.easing),
     wave = Math.sin(progress * Math.PI * 2),

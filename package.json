@@ -1,6 +1,6 @@
 {
   "name": "open-shots",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "OpenShot is a free, local-first screenshot and video mockup editor for the web and desktop.",
   "private": true,
   "type": "module",
@@ -33,6 +33,7 @@
     "three": "^0.180.0"
   },
   "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^5.1.0",

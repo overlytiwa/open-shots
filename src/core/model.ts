@@ -121,6 +121,7 @@ export interface Layer {
   blur: number
   motion: Motion
   keyframes: Keyframe[]
+  keyframeInterpolation: 'eased' | 'smooth'
   trimStart: number
   trimEnd: number
   speed: number
@@ -141,20 +142,14 @@ export interface Project {
     blur: number
     noise: number
     pattern: 'none' | 'grid' | 'dots' | 'lines'
-    overlay: 'none' | 'window' | 'leaves' | 'diagonal'
+    overlay: 'none'
     overlayOpacity: number
+    magicVariant: number
+    sceneSrc: string
+    scenePosition: 'underlay' | 'overlay'
   }
   effects: {
-    vfx:
-      | 'none'
-      | 'noise'
-      | 'vhs'
-      | 'tv'
-      | 'vhs-glitch'
-      | 'tech-glitch'
-      | 'light-leak'
-      | 'particles'
-      | 'glitter'
+    vfx: 'none' | 'noise'
     intensity: number
   }
   watermark: {
@@ -228,6 +223,7 @@ export const layer = (values: Partial<Layer> = {}): Layer => ({
   blur: 0,
   motion: 'none',
   keyframes: [],
+  keyframeInterpolation: 'eased',
   trimStart: 0,
   trimEnd: 6,
   speed: 1,
@@ -250,7 +246,10 @@ export const newProject = (): Project => ({
     noise: 0,
     pattern: 'none',
     overlay: 'none',
-    overlayOpacity: 20,
+    overlayOpacity: 40,
+    magicVariant: 0,
+    sceneSrc: '',
+    scenePosition: 'overlay',
   },
   effects: { vfx: 'none', intensity: 50 },
   watermark: { text: '', src: '', opacity: 0.8, size: 24, position: 'bottom-right' },
@@ -345,188 +344,140 @@ export const sizes = [
   { name: 'App Store', width: 1290, height: 2796 },
 ]
 export const templates = [
-  {
-    name: 'Iris',
-    description: 'A simple browser presentation',
-    bg: 0,
-    device: 'none',
-    rotate: 0,
-    rx: 0,
-    ry: 0,
-    layout: 'single',
-  },
-  {
-    name: 'Perspective',
-    description: 'A little depth',
-    bg: 4,
-    device: 'none',
-    rotate: -7,
-    rx: 12,
-    ry: -18,
-    layout: 'single',
-  },
-  {
-    name: 'Pocket',
-    description: 'An app in focus',
-    bg: 1,
-    device: 'iphone',
-    rotate: 8,
-    rx: 0,
-    ry: -12,
-    layout: 'single',
-  },
-  {
-    name: 'Side by side',
-    description: 'Room for two',
-    bg: 3,
-    device: 'iphone',
-    rotate: -8,
-    rx: 0,
-    ry: 0,
-    layout: 'duo',
-  },
-  {
-    name: 'Studio',
-    description: 'A desktop moment',
-    bg: 7,
-    device: 'laptop',
-    rotate: 0,
-    rx: 0,
-    ry: 0,
-    layout: 'single',
-  },
-  {
-    name: 'Editorial',
-    description: 'Image and a few words',
-    bg: 8,
-    device: 'none',
-    rotate: 0,
-    rx: 0,
-    ry: 0,
-    layout: 'caption',
-  },
-  {
-    name: 'Floating',
-    description: 'Made to move',
-    bg: 12,
-    device: 'tablet',
-    rotate: -7,
-    rx: 15,
-    ry: -10,
-    layout: 'motion',
-  },
-  {
-    name: 'Gallery',
-    description: 'Three views together',
-    bg: 9,
-    device: 'none',
-    rotate: 0,
-    rx: 0,
-    ry: 0,
-    layout: 'trio',
-  },
-  {
-    name: 'Night shift',
-    description: 'A dark browser frame',
-    bg: 10,
-    device: 'arc',
-    rotate: -5,
-    rx: 7,
-    ry: 12,
-    layout: 'single',
-  },
-  {
-    name: 'Print',
-    description: 'A familiar photo border',
-    bg: 13,
-    device: 'polaroid',
-    rotate: -7,
-    rx: 0,
-    ry: 0,
-    layout: 'single',
-  },
-  {
-    name: 'Android',
-    description: 'A clean phone mockup',
-    bg: 5,
-    device: 'android',
-    rotate: -8,
-    rx: 0,
-    ry: 13,
-    layout: 'single',
-  },
-  {
-    name: 'Watch face',
-    description: 'Small screen, big canvas',
-    bg: 6,
-    device: 'watch',
-    rotate: -12,
-    rx: 12,
-    ry: -15,
-    layout: 'single',
-  },
-]
-export function applyTemplate(p: Project, index: number): Project {
-  const t = templates[index],
-    base = p.layers.find((l) => l.kind === 'media') || layer(),
-    device = t.device as Device
-  const ratio = devices.find((d) => d.id === device)!.ratio,
-    h = 72,
-    w = ((h * p.height) / p.width) * ratio
-  const a = layer({
-    ...base,
-    id: uid(),
-    x: 50,
-    y: 50,
-    width: Math.min(82, w),
-    height: h,
-    device,
-    model: deviceModels[device]?.[0]?.name || '',
-    displayOnly: false,
-    finish: '',
-    shadowDistance: 24,
-    beats: [],
-    landscape: false,
-    rotate: t.rotate,
-    rotateX: t.rx,
-    rotateY: t.ry,
-    motion: t.layout === 'motion' ? 'float' : 'none',
+  { name: 'Product promotion', subtitle: 'Screenshot', group: 'Image', kind: 'closeup' },
+  { name: 'Product promotion', subtitle: 'Screenshot', group: 'Animated', kind: 'pan' },
+  { name: 'UI showcase', subtitle: 'Screenshot', group: 'Image', kind: 'showcase' },
+  { name: 'UI showcase', subtitle: 'Phone display', group: 'Image', kind: 'phone' },
+  { name: 'Realistic desktop', subtitle: 'Browser', group: 'Image', kind: 'browser' },
+] as const
+
+/** Five layouts measured in the reference editor. The uploaded media remains editable. */
+export function applyTemplate(p: Project, index: number, mediaRatio?: number): Project {
+  const source = p.layers.find((l) => l.kind === 'media' && l.src) || p.layers[0] || layer()
+  const kind = templates[index]?.kind || 'showcase'
+  const base = newProject()
+  const ratio = mediaRatio || (source.width * p.width) / Math.max(1, source.height * p.height)
+  const targetHeight =
+    kind === 'closeup' || kind === 'pan'
+      ? 1080
+      : kind === 'showcase' || kind === 'browser'
+        ? 1536
+        : 1440
+  const dimensions = (height: number, max = 90) => ({
+    height,
+    width: Math.min(max, (height * targetHeight * ratio) / 1920),
   })
-  let layers = [a]
-  if (t.layout === 'duo') {
-    layers = [
-      { ...a, x: 34, width: 25, height: 72 },
-      { ...a, id: uid(), x: 67, y: 52, rotate: 8, width: 25, height: 72 },
-    ]
-  }
-  if (t.layout === 'trio') {
-    layers = [
-      { ...a, x: 28, y: 47, width: 42, height: 50, rotate: -10 },
-      { ...a, id: uid(), x: 72, y: 47, width: 42, height: 50, rotate: 10 },
-      { ...a, id: uid(), x: 50, y: 65, width: 42, height: 50 },
-    ]
-  }
-  if (t.layout === 'caption') {
-    layers = [
-      { ...a, y: 59, width: 74, height: 58 },
-      layer({
-        kind: 'text',
-        name: 'Headline',
-        text: 'Project notes',
-        x: 50,
-        y: 16,
-        width: 86,
-        height: 12,
-        color: '#252736',
-        fontSize: 64,
-        device: 'none',
-      }),
-    ]
-  }
+  const settings: Partial<Layer> =
+    kind === 'closeup'
+      ? {
+          x: 68.6667,
+          y: 68.4042,
+          scale: 2.583,
+          rotateX: 45,
+          rotate: -45,
+          radius: 20,
+          shadow: 40,
+        }
+      : kind === 'pan'
+        ? {
+            x: 77.7812,
+            y: 96.7625,
+            scale: 2.21,
+            radius: 0,
+            shadow: 23,
+            keyframeInterpolation: 'smooth',
+            keyframes: [
+              [0, 77.7812],
+              [0.5, 77.7812],
+              [2.5, 71.6004],
+              [5, 53.68384],
+              [9.6, 24.7546],
+              [10, 24.7546],
+            ].map(([time, x]) => ({
+              id: uid(),
+              time,
+              x,
+              y: 96.7625,
+              scale: 2.21,
+              rotate: 0,
+              rotateX: 0,
+              rotateY: 0,
+              opacity: 1,
+            })),
+          }
+        : kind === 'showcase'
+          ? {
+              ...dimensions(75),
+              radius: 0,
+              shadow: 15,
+              x: 50,
+              y: 50,
+            }
+          : kind === 'phone'
+            ? {
+                device: 'iphone',
+                model: 'iphone-17-pro-max',
+                displayOnly: true,
+                x: 49.1056,
+                y: 12.3739,
+                scale: 1.84,
+                rotateX: 19.2,
+                rotateY: 38.4,
+                rotate: -1,
+                radius: 40,
+                shadow: 10,
+                shadowAngle: 135,
+                shadowDistance: 56.57,
+                width: 27,
+                height: 77,
+              }
+            : {
+                device: 'safari',
+                x: 50,
+                y: 50,
+                radius: 12,
+                shadow: 40,
+                ...dimensions(70),
+              }
+  const mediaLayer = layer({
+    src: source.src,
+    name: source.name,
+    mediaType: source.mediaType,
+    trimStart: source.trimStart,
+    trimEnd: source.trimEnd,
+    muted: source.muted,
+    device: 'none',
+    model: '',
+    displayOnly: false,
+    id: uid(),
+    beats: [],
+    motion: 'none',
+    keyframes: [],
+    ...dimensions(70),
+    ...settings,
+  })
+  const colors =
+    kind === 'pan'
+      ? ['#ffffff', '#d8eee3']
+      : kind === 'showcase'
+        ? ['#dddddd']
+        : kind === 'phone'
+          ? ['#eeeeee', '#a9b7b0']
+          : kind === 'browser'
+            ? ['#b9e4d2', '#427f69']
+            : ['#eaf8eb', '#5cc5a5']
   return {
-    ...p,
-    layers,
-    background: { ...p.background, type: 'gradient', colors: backgrounds[t.bg].colors },
+    ...base,
+    name: p.name,
+    width: 1920,
+    height: targetHeight,
+    layers: [mediaLayer],
+    background: {
+      ...base.background,
+      type: colors.length === 1 ? 'solid' : 'gradient',
+      colors,
+      angle: kind === 'phone' ? 75 : 144,
+    },
   }
 }
 

@@ -11,7 +11,7 @@ There is no account, subscription, export allowance or forced OpenShot watermark
 
 ## Editing
 
-The Mockup panel contains the frame, media, corner and shadow controls. The Frame panel contains the background, scene overlays, effects and watermark. Position, zoom, tilt and layout previews sit on the right. Changes between layouts animate smoothly, and the interface respects reduced-motion settings. The white, mint, green and teal palette comes from OpenShot's icon.
+The Mockup panel contains the frame, media, corner and shadow controls. The Frame panel contains backgrounds, an uploaded scene image, noise and watermark. Position, zoom, tilt and layout previews sit on the right. Layout changes animate over 125 ms, and the interface respects reduced-motion settings. The white, mint, green and teal palette comes from OpenShot's icon.
 
 Device mockups use independently licensed 3D models rather than the generic device drawings from the first release. The catalog includes iPhone 17 Pro Max, iPhone 12 Pro, Galaxy S21 Ultra, iPad mini 6, MacBook Pro 16-inch, a desktop monitor and Apple Watch Series 7. A rendered frame fallback works when WebGL is unavailable. [Model credits](docs/device-models.md) identify the artists and licenses. Exports using CC BY models include attribution; keep it with published work.
 
@@ -19,11 +19,11 @@ Screenshot frames include Default, Glass Light, Glass Dark, Liquid Glass, Inset 
 
 ## Animation and export
 
-Add a timed animation, select its clip, then choose its target layout and transition duration. Drag the clip to change its time or drag an edge to change its duration. The timeline also supports playback, scrubbing and looping. Motion presets and explicit keyframes remain available in Animation settings.
+Add a timed animation, select its clip, then choose its target layout and transition duration. The animated template also exposes its starting camera and camera transition on the timeline. Drag the clip to change its time or drag an edge to change its duration. The timeline also supports playback, scrubbing and looping. Explicit keyframes remain available in Animation settings. The preset camera path uses smooth interpolation between measured positions.
 
 Export PNG, JPG, WebP, MP4, WebM or GIF, or copy a PNG to the clipboard. Video is encoded frame by frame so a slower machine does not silently drop timeline frames. Unmuted video clips retain their audio. A local AAC encoder covers browsers without native AAC encoding. PNG, WebP and WebM support transparency; MP4 uses black behind transparent content. GIF has binary transparency and a 15 fps limit.
 
-The editor includes a palette of green and teal gradients, custom colors, uploaded backgrounds, media-derived colors, blurred media, grain and scene overlays. Effects include VHS, TV, glitch, light leak, particles and glitter. These are independent implementations, not the reference site's private effect algorithms.
+Magic backgrounds sample colors from the attached image and paint soft gradients. The scene control accepts your own transparent image behind or in front of the mockup. Noise and custom colors remain available. The free and paid scene catalogs from Shots are not bundled.
 
 ## Desktop
 
@@ -41,7 +41,7 @@ There is no analytics or advertising code. Optional Unsplash search talks to Uns
 
 ## Scope
 
-OpenShot is an independent alternative to Shots. The editor was revised after hands-on tests with desktop and phone images. [The reference review](docs/reference-audit.md) records the observed behavior and the remaining differences. It does not claim an exhaustive match with every paid control. Automatic portrait subject masking, the full device catalog, proprietary wallpapers and paid scene assets are not included.
+OpenShot is an independent alternative to Shots. The editor was revised after hands-on tests with desktop and phone images and a fresh test image in this release. [The reference review](docs/reference-audit.md) records the observed behavior and the remaining differences. It does not claim an exhaustive match with every paid control. Automatic portrait subject masking, the full device and template catalogs, proprietary wallpapers, built-in scene shapes and paid scene assets are not included.
 
 OpenShot's source is MIT licensed. Models and third-party libraries retain their own licenses, listed in [third-party notices](docs/third-party.md). OpenShot is not affiliated with Shots or the separate OpenShot Video Editor project.
 

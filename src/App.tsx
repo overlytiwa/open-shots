@@ -320,8 +320,8 @@ export default function App() {
       const t =
         reduce || from.width !== p.width || from.height !== p.height
           ? 1
-          : Math.min(1, (now - begin) / 320)
-      visualProject.current = transitionProject(from, p, 1 - Math.pow(1 - t, 3))
+          : Math.min(1, (now - begin) / 125)
+      visualProject.current = transitionProject(from, p, t)
       draw(time)
       if (t < 1) handle = requestAnimationFrame(animate)
     }
@@ -476,6 +476,11 @@ export default function App() {
           if (target === 'background') {
             if (!file.type.startsWith('image/')) throw Error('Choose an image for the background')
             change((p) => ({ ...p, background: { ...p.background, type: 'image', src } }))
+            break
+          }
+          if (target === 'scene') {
+            if (!file.type.startsWith('image/')) throw Error('Choose a transparent scene image')
+            change((p) => ({ ...p, background: { ...p.background, sceneSrc: src } }))
             break
           }
           if (target === 'watermark') {
@@ -1052,7 +1057,7 @@ export default function App() {
                           pose: {
                             x: current.x,
                             y: current.y,
-                            scale: current.scale * 1.12,
+                            scale: current.scale,
                             rotate: current.rotate,
                             rotateX: current.rotateX,
                             rotateY: current.rotateY,
@@ -1284,6 +1289,12 @@ export default function App() {
                 upload={upload}
                 time={time}
                 notify={notify}
+                onClose={() => {
+                  setAdvanced('')
+                  setTime(0)
+                  setPlaying(false)
+                  setEditingBeat('')
+                }}
               />
             </div>
           </div>

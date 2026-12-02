@@ -49,25 +49,14 @@ export function parseProject(input: unknown): Project {
       blur: num(b.blur, 0, 0, 100),
       noise: num(b.noise, 3, 0, 50),
       pattern: choice(b.pattern, ['none', 'grid', 'dots', 'lines'], 'none'),
-      overlay: choice(b.overlay, ['none', 'window', 'leaves', 'diagonal'], 'none'),
-      overlayOpacity: num(b.overlayOpacity, 20, 0, 100),
+      overlay: 'none',
+      overlayOpacity: num(b.overlayOpacity, 40, 0, 100),
+      magicVariant: num(b.magicVariant, 0, 0, 4),
+      sceneSrc: src(b.sceneSrc),
+      scenePosition: choice(b.scenePosition, ['underlay', 'overlay'], 'overlay'),
     },
     effects: {
-      vfx: choice(
-        obj(p.effects).vfx,
-        [
-          'none',
-          'noise',
-          'vhs',
-          'tv',
-          'vhs-glitch',
-          'tech-glitch',
-          'light-leak',
-          'particles',
-          'glitter',
-        ],
-        'none',
-      ),
+      vfx: choice(obj(p.effects).vfx, ['none', 'noise'], 'none'),
       intensity: num(obj(p.effects).intensity, 50, 0, 100),
     },
     watermark: {
@@ -216,6 +205,7 @@ export function parseProject(input: unknown): Project {
         'none',
       )
       l.url = str(v.url, '', 150)
+      l.keyframeInterpolation = choice(v.keyframeInterpolation, ['eased', 'smooth'], 'eased')
       l.keyframes = Array.isArray(v.keyframes)
         ? v.keyframes
             .slice(0, 200)

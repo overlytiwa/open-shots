@@ -25,18 +25,9 @@ import {
   Code2,
 } from 'lucide-react'
 import type { Project, Layer, Device, FrameStyle } from '../core/model'
-import {
-  backgrounds,
-  devices,
-  deviceModels,
-  motions,
-  sizes,
-  templates,
-  uid,
-  layer,
-  applyTemplate,
-} from '../core/model'
+import { backgrounds, devices, deviceModels, sizes, uid, layer, applyTemplate } from '../core/model'
 import { media, palette } from '../core/renderer'
+import { TemplateGallery } from './TemplateGallery'
 import { Section, Range, Color, Select, Toggle, NumberField } from './Controls'
 export type Panel =
   | 'templates'
@@ -69,6 +60,7 @@ export function Inspector({
   upload,
   time,
   notify,
+  onClose,
 }: {
   panel: Panel
   p: Project
@@ -79,6 +71,7 @@ export function Inspector({
   upload: (target?: string) => void
   time: number
   notify: (s: string) => void
+  onClose?: () => void
 }) {
   const l = p.layers.find((l) => l.id === selected),
     [bgTab, setBgTab] = useState('Presets'),
@@ -142,45 +135,14 @@ export function Inspector({
   }
   if (panel === 'templates')
     return (
-      <>
-        <p className="panel-note">
-          A starting point for your screenshot. Everything stays editable.
-        </p>
-        <div className="template-grid">
-          {templates.map((t, i) => (
-            <button
-              key={t.name}
-              className="template-card"
-              onClick={() => {
-                change((p) => applyTemplate(p, i))
-                setSelected('')
-              }}
-            >
-              <div
-                className={'template-preview template-' + t.layout}
-                style={{
-                  background: `linear-gradient(140deg,${backgrounds[t.bg].colors.join(',')})`,
-                }}
-              >
-                <div
-                  className={'mini-device ' + t.device}
-                  style={{ transform: `rotate(${t.rotate}deg)` }}
-                >
-                  <span className="template-placeholder" />
-                </div>
-                {['duo', 'trio'].includes(t.layout) && (
-                  <div className={'mini-device second ' + t.device}>
-                    <span className="template-placeholder" />
-                  </div>
-                )}
-                {t.layout === 'caption' && <span>Project notes</span>}
-              </div>
-              <strong>{t.name}</strong>
-              <small>{t.description}</small>
-            </button>
-          ))}
-        </div>
-      </>
+      <TemplateGallery
+        p={p}
+        onApply={(i, ratio) => {
+          change((project) => applyTemplate(project, i, ratio))
+          setSelected('')
+          onClose?.()
+        }}
+      />
     )
   if (panel === 'background')
     return (
@@ -247,7 +209,7 @@ export function Inspector({
                   '#e5e7eb',
                   '#151719',
                   '#000000',
-                  '#c4b5fd',
+                  '#b6ddcc',
                   '#b9f18c',
                   '#fab6c4',
                   '#8dd4f3',
@@ -364,28 +326,6 @@ export function Inspector({
             </button>
           </Section>
         )}
-        <Section title="Shadow overlays">
-          <div className="two-columns">
-            {['none', 'window', 'leaves', 'diagonal'].map((o) => (
-              <button
-                key={o}
-                className={'choice ' + (p.background.overlay === o ? 'selected' : '')}
-                onClick={() => bg({ overlay: o as Project['background']['overlay'] })}
-              >
-                {o === 'none' ? 'None' : o[0].toUpperCase() + o.slice(1)}
-              </button>
-            ))}
-          </div>
-          {p.background.overlay !== 'none' && (
-            <Range
-              label="Overlay opacity"
-              value={p.background.overlayOpacity}
-              max={70}
-              suffix="%"
-              onChange={(v) => bg({ overlayOpacity: v })}
-            />
-          )}
-        </Section>
       </>
     )
   if (panel === 'layout')
@@ -959,20 +899,6 @@ export function Inspector({
           />
         </Section>
         <Section title="Filters">
-          <div className="filter-grid">
-            {['none', 'mono', 'warm', 'cool', 'vintage', 'vhs', 'glitch'].map((f) => (
-              <button
-                className={'filter-choice ' + (l.filter === f ? 'selected' : '')}
-                key={f}
-                onClick={() => update({ filter: f as Layer['filter'] })}
-              >
-                <div className={'filter-thumbnail ' + f}>
-                  <span className="template-placeholder" />
-                </div>
-                <span>{f === 'vhs' ? 'VHS' : f[0].toUpperCase() + f.slice(1)}</span>
-              </button>
-            ))}
-          </div>
           <Range
             label="Brightness"
             value={l.brightness}
@@ -1031,46 +957,10 @@ export function Inspector({
           />
           <Toggle label="Loop" value={p.animation.loop} onChange={(v) => anim({ loop: v })} />
         </Section>
-        <Section title="Motion presets">
-          <div className="two-columns">
-            {motions.map((m) => (
-              <button
-                key={m.id}
-                className={'choice ' + (l.motion === m.id ? 'selected' : '')}
-                onClick={() => update({ motion: m.id, keyframes: [], beats: [] })}
-              >
-                {m.name}
-              </button>
-            ))}
-          </div>
-        </Section>
-        {l.motion === 'focus' && (
-          <Section title="Focus zoom">
-            <Range
-              label="Zoom amount"
-              value={p.animation.zoom}
-              min={1}
-              max={3}
-              step={0.05}
-              suffix="×"
-              onChange={(v) => anim({ zoom: v })}
-            />
-            <Range
-              label="Focus X"
-              value={p.animation.focusX}
-              onChange={(v) => anim({ focusX: v })}
-            />
-            <Range
-              label="Focus Y"
-              value={p.animation.focusY}
-              onChange={(v) => anim({ focusY: v })}
-            />
-          </Section>
-        )}
         <Section title="Keyframes">
           <p className="panel-note">
             Set the playhead, adjust position or tilt, then add a keyframe. Keyframes replace the
-            motion preset.
+            existing animation.
           </p>
           <button
             className="wide-button"

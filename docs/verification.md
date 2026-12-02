@@ -1,3 +1,22 @@
+# Verification for 1.2.0
+
+The revision was tested with a generated phone image containing seven distinct colors and a generated transparent scene image. Neither is included in the product. The local editor opened empty after Start over.
+
+| Check     | Observed result                                                                                                                                    |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Media     | Image upload, fitting and model screen replacement worked                                                                                          |
+| Picker    | All displayed seven model thumbnails using uploaded media; Phones showed only three phone models                                                   |
+| Magic     | Five variants appeared; selecting one updated the canvas from sampled colors                                                                       |
+| Scene     | A transparent image uploaded and behind/in-front controls appeared                                                                                 |
+| Templates | Five rendered previews used the uploaded media; Animated filter isolated the moving Product promotion entry; applying it set a 1920 × 1080 project |
+| Animation | Playback advanced the camera path; sampled positions and smooth motion were checked in code tests                                                  |
+| Shadow    | Spread rendered a soft monochrome shadow in the editor and a native canvas pixel test with filter support disabled                                 |
+| Build     | TypeScript and Vite build succeeded                                                                                                                |
+
+The full Shots catalog, built-in scene shapes, automatic portrait masking and paid visual effects are not implemented. No desktop installers were tested on actual Windows/macOS/Linux hardware in this local pass; CI packages them on those operating systems. Safari/WebGL model shading was not tested in this browser.
+
+---
+
 # Verification for 1.1.0
 
 Checks used a real desktop screenshot, a real phone screenshot and a generated two-second H.264/AAC test clip. The user screenshots remain private test inputs and are not committed. The documentation image shows the empty editor.

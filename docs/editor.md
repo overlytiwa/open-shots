@@ -8,13 +8,13 @@ Open the model picker at the top of the Mockup panel. Screenshot keeps your medi
 
 Replace media in the left panel, or open the media picker below the canvas to reuse an image already loaded in the session. Multiple screens can contain different images. Device model credits are available from the model details and the information button.
 
-Choose a frame style, corner treatment and shadow. More frame styles reveals Retro, Card, Stack and Stack 2. Adjust light opens a pad that controls the shadow direction and distance. Adaptive shadows use the media's colors.
+Choose a frame style, corner treatment and shadow. More frame styles reveals Retro, Card, Stack and Stack 2. Adjust light opens a pad that controls the shadow direction and distance. Adaptive shadows use a sampled media color.
 
 Video media adds audio, trim and playback speed controls. Audio is muted by default. Turning it on enables preview audio and audio in MP4/WebM exports.
 
 ## Frame and layout
 
-The Frame panel controls canvas size, background, effects and watermark. Choose a preset size from its top button or use Custom size. Pick a gradient, color or uploaded image. Magic colors are sampled locally from your media. Additional backgrounds and photo search are in Background settings.
+The Frame panel controls canvas size, background, an uploaded scene image, noise and watermark. Choose a preset size from its top button or use Custom size. Pick a gradient, color or uploaded image. Magic backgrounds blend colors sampled locally from your media. Upload a transparent PNG in Scene and place it behind or in front of the mockup. Additional backgrounds and photo search are in Background settings.
 
 The right panel controls position, zoom, tilt and rotation. The one/two/three controls create a screen arrangement. Choose a layout preview to apply it, or drag the pad for a custom position or tilt. Drag a screen on the canvas to move it. More adjustments contains crop, flip, brightness, contrast and other media controls.
 
@@ -24,7 +24,7 @@ The buttons below the canvas open media, text/shapes and layer settings. Templat
 
 Click Animate, then Add animation. Select the new clip to edit its target layout and transition duration. Drag it along the animation row to change its time; drag an edge to change its duration. The base layout appears outside the clip's interval. Scrub the playhead to inspect intermediate frames, or press Play.
 
-Animation settings contains easing, frame rate, motion presets and explicit keyframes. Choosing a preset clears timed layout clips and keyframes. Adding an explicit keyframe clears timed layout clips. This keeps one animation method in charge of each layer.
+Animation settings contains easing, frame rate and explicit keyframes. The animated Product promotion template has an editable starting camera and camera transition on the timeline. Adding an explicit keyframe clears timed layout clips. This keeps one animation method in charge of each layer.
 
 ## Export and save
 

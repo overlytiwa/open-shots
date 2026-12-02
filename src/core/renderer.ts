@@ -2,6 +2,8 @@ import type { Layer, Project } from './model'
 import { animatedLayer } from './animation'
 import { deviceRenderer } from './device-service'
 import { deviceAsset } from './devices'
+import { imagePalette, magicStops } from './colors'
+import { paintShadow } from './shadows'
 export type Media = HTMLImageElement | HTMLVideoElement
 export class MediaStore {
   cache = new Map<string, Media>()
@@ -39,6 +41,7 @@ export class MediaStore {
         .filter((l) => l.src && l.kind === 'media')
         .map((l) => this.get(l.src, l.mediaType)),
       ...(p.background.src ? [this.get(p.background.src)] : []),
+      ...(p.background.sceneSrc ? [this.get(p.background.sceneSrc)] : []),
       ...(p.watermark.src ? [this.get(p.watermark.src)] : []),
     ])
   }
@@ -618,22 +621,7 @@ function noise(c: CanvasRenderingContext2D, w: number, h: number, strength: numb
   c.restore()
 }
 export function palette(m: Media): string[] {
-  const cv = document.createElement('canvas')
-  cv.width = 8
-  cv.height = 8
-  const c = cv.getContext('2d')!
-  c.drawImage(m, 0, 0, 8, 8)
-  const d = c.getImageData(0, 0, 8, 8).data
-  return [10, 26, 42].map(
-    (i) =>
-      `#${[d[i * 4], d[i * 4 + 1], d[i * 4 + 2]]
-        .map((v) =>
-          Math.min(240, Math.max(35, v + 25))
-            .toString(16)
-            .padStart(2, '0'),
-        )
-        .join('')}`,
-  )
+  return imagePalette(m)
 }
 export function render(
   c: CanvasRenderingContext2D,
@@ -669,15 +657,20 @@ export function render(
       c.restore()
     }
     if (bg.type === 'magic') {
-      const l = p.layers.find((l) => l.kind === 'media' && l.src),
-        m = l && ms.cache.get(l.src)
+      const m = ms.cache.get(bg.src || p.layers.find((l) => l.kind === 'media' && l.src)?.src || '')
       if (m) {
-        c.save()
-        c.filter = `blur(${Math.max(40, bg.blur)}px) saturate(1.6)`
-        cover(c, m, -w * 0.2, -h * 0.2, w * 1.4, h * 1.4)
-        c.restore()
-        c.fillStyle = '#00000018'
+        const colors = palette(m)
+        c.fillStyle = colors[0]
         c.fillRect(0, 0, w, h)
+        for (const { x, y, color } of [...magicStops(colors, bg.magicVariant || 0)].reverse()) {
+          const gx = (x * w) / 100,
+            gy = (y * h) / 100
+          const g = c.createRadialGradient(gx, gy, 0, gx, gy, Math.max(w, h) * 0.9)
+          g.addColorStop(0, color)
+          g.addColorStop(1, color + '00')
+          c.fillStyle = g
+          c.fillRect(0, 0, w, h)
+        }
       }
     }
     if (bg.type === 'mesh') {
@@ -713,38 +706,17 @@ export function render(
         }
       c.restore()
     }
-    if (bg.overlay !== 'none') {
-      c.save()
-      c.globalAlpha = bg.overlayOpacity / 100
-      c.fillStyle = '#000000'
-      c.filter = `blur(${w * 0.008}px)`
-      if (bg.overlay === 'window') {
-        c.translate(w * 0.15, -h * 0.1)
-        c.rotate(0.3)
-        for (let x = 0; x < 4; x++)
-          for (let y = 0; y < 3; y++) c.fillRect(x * w * 0.26, y * h * 0.45, w * 0.2, h * 0.35)
-      } else if (bg.overlay === 'diagonal') {
-        c.rotate(-0.5)
-        for (let i = -4; i < 12; i++) c.fillRect(i * w * 0.15, -h, w * 0.055, h * 4)
-      } else {
-        for (let i = 0; i < 13; i++) {
-          c.beginPath()
-          c.ellipse(
-            w * (0.08 + i * 0.075),
-            h * (0.1 + Math.sin(i) * 0.12),
-            w * 0.16,
-            h * 0.035,
-            -0.5 + i * 0.1,
-            0,
-            Math.PI * 2,
-          )
-          c.fill()
-        }
-      }
-      c.restore()
-    }
     if (bg.noise && !performance) noise(c, w, h, bg.noise)
   }
+  const scene = bg.sceneSrc && ms.cache.get(bg.sceneSrc)
+  const sceneDraw = () => {
+    if (!scene) return
+    c.save()
+    c.globalAlpha = bg.overlayOpacity / 100
+    cover(c, scene, 0, 0, w, h)
+    c.restore()
+  }
+  if (bg.scenePosition === 'underlay') sceneDraw()
   for (const original of p.layers) {
     if (original.hidden || (original.kind === 'media' && !original.src)) continue
     const l = animatedLayer(original, p, t)
@@ -772,15 +744,8 @@ export function render(
       sc.clearRect(0, 0, w, h)
       if (hardware) sc.drawImage(img, 0, 0, w, h)
       else projectQuad(sc, img, pts, 4)
-      c.save()
-      c.globalAlpha *= (l.shadow / 100) * 0.85
-      c.filter = `blur(${l.shadowType === 'hug' ? w * 0.009 : w * 0.025}px)${l.shadowType === 'adaptive' ? '' : ' brightness(0)'}`
-      c.translate(
-        (Math.cos(rad(l.shadowAngle)) * l.shadowDistance * w) / 1000,
-        (Math.sin(rad(l.shadowAngle)) * l.shadowDistance * w) / 1000,
-      )
-      c.drawImage(shadow, 0, 0, w, h)
-      c.restore()
+      const source = ms.cache.get(l.src)
+      paintShadow(c, shadow, l, w, h, density, source ? palette(source)[0] : l.shadowColor)
     }
     if (hardware) {
       c.drawImage(img, 0, 0, w, h)
@@ -832,69 +797,13 @@ export function render(
     }
     c.restore()
   }
+  if (bg.scenePosition === 'overlay') sceneDraw()
   const effect = p.effects || { vfx: 'none', intensity: 50 },
     strength = effect.intensity / 100
   if (effect.vfx !== 'none' && strength > 0) {
     c.save()
     c.globalAlpha = strength
     if (effect.vfx === 'noise') noise(c, w, h, 35)
-    if (['vhs', 'tv', 'vhs-glitch', 'tech-glitch'].includes(effect.vfx)) {
-      c.fillStyle = '#05050555'
-      for (let y = 0; y < h; y += Math.max(3, h / 220)) c.fillRect(0, y, w, Math.max(1, h / 600))
-      const vignette = c.createRadialGradient(w / 2, h / 2, h * 0.2, w / 2, h / 2, w * 0.7)
-      vignette.addColorStop(0, '#00000000')
-      vignette.addColorStop(1, '#000000cc')
-      c.fillStyle = vignette
-      c.fillRect(0, 0, w, h)
-      if (effect.vfx !== 'tv') {
-        c.globalCompositeOperation = 'screen'
-        c.fillStyle = '#c92c5920'
-        c.fillRect(0, 0, w, h)
-        c.fillStyle = '#ffffff25'
-        c.fillRect(0, ((t * 0.12) % 1) * h, w, h * 0.015)
-      }
-      if (effect.vfx.includes('glitch')) {
-        for (let i = 0; i < 9; i++) {
-          const y = ((((Math.sin(i * 83 + Math.floor(t * 7)) * 43758.5453) % 1) + 1) % 1) * h
-          c.fillStyle = i % 2 ? '#f5337544' : '#32d7ef33'
-          c.fillRect((i % 3) * w * 0.15, y, w * (0.3 + (i % 3) * 0.2), h * 0.008)
-        }
-      }
-    }
-    if (effect.vfx === 'light-leak') {
-      c.globalCompositeOperation = 'screen'
-      const x = w * (0.15 + Math.sin(t * 0.35) * 0.2),
-        g = c.createRadialGradient(x, h * 0.6, 0, x, h * 0.6, w * 0.85)
-      g.addColorStop(0, '#ffcfb9bb')
-      g.addColorStop(0.25, '#ff432566')
-      g.addColorStop(1, '#ff000000')
-      c.fillStyle = g
-      c.fillRect(0, 0, w, h)
-    }
-    if (effect.vfx === 'particles' || effect.vfx === 'glitter') {
-      c.globalCompositeOperation = 'screen'
-      for (let i = 0; i < 75; i++) {
-        const seed = (Math.sin(i * 127.1 + 311.7) * 43758.5453) % 1,
-          x = ((seed + 1 + t * (0.006 + (i % 4) * 0.002)) % 1) * w,
-          y = ((((Math.sin(i * 74.7) * 1734.3) % 1) + 1 + t * (0.004 + (i % 3) * 0.003)) % 1) * h,
-          r = ((1 + (i % 4)) * w) / 1600
-        c.globalAlpha = strength * (0.2 + (0.6 * (Math.sin(t * 2 + i) + 1)) / 2)
-        c.fillStyle = '#fff9de'
-        c.beginPath()
-        if (effect.vfx === 'glitter') {
-          c.moveTo(x - r * 3, y)
-          c.lineTo(x - r * 0.5, y - r * 0.5)
-          c.lineTo(x, y - r * 3)
-          c.lineTo(x + r * 0.5, y - r * 0.5)
-          c.lineTo(x + r * 3, y)
-          c.lineTo(x + r * 0.5, y + r * 0.5)
-          c.lineTo(x, y + r * 3)
-          c.lineTo(x - r * 0.5, y + r * 0.5)
-          c.closePath()
-        } else c.arc(x, y, r, 0, Math.PI * 2)
-        c.fill()
-      }
-    }
     c.restore()
   }
   const wm = p.watermark
