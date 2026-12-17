@@ -1,11 +1,13 @@
 <p align="center"><img src="public/icon.png" width="88" alt="OpenShot icon"></p>
 <h1 align="center">OpenShot</h1>
 <p align="center">A free screenshot and video mockup editor for the web and desktop.</p>
-<p align="center"><a href="https://github.com/overlytiwa/open-shots/releases/latest">Download desktop</a> · <a href="docs/editor.md">Using the editor</a> · <a href="docs/features.md">Features and limits</a></p>
+<p align="center"><a href="https://open-shots.vercel.app">Try the web editor</a> · <a href="https://github.com/overlytiwa/open-shots/releases/latest">Download desktop</a> · <a href="docs/editor.md">Using the editor</a> · <a href="docs/features.md">Features and limits</a></p>
 
 OpenShot puts your screenshot or screen recording into a frame you can use in a post, presentation, product page or documentation. Pick a device, adjust the layout, add a background and export. It opens with an empty canvas, ready for your own image. No sample screenshot is bundled, including inside the device-model files.
 
 There is no account, subscription, export allowance or forced OpenShot watermark. Your files are edited and rendered on your device. The web and desktop versions use the same editor.
+
+**Why video exports render frame by frame:** Export doesn’t depend on how smoothly the preview plays, so slower machines don’t silently drop frames.
 
 ![OpenShot editor](docs/editor.jpg)
 
